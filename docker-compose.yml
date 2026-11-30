@@ -1,6 +1,6 @@
 services:
   claude:
-    image: ghcr.io/fabianhardt/claude-raspi@sha256:49ebbb15a922fac4f6035f0893e4dcc0b43ed9f5c3aa91f208ca3a7d6f1ed580
+    image: ghcr.io/fabianhardt/claude-raspi@sha256:912f9f3a4d661dc06a2856c6e17dc49b810ec92b5a06d29f6feecf439c5e4946
     container_name: claude-raspi
     hostname: claude-raspi
     restart: unless-stopped
