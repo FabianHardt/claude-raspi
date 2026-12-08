@@ -29,7 +29,7 @@ require_var() {
     exit 1
   fi
 }
-for var in PORTAINER_URL PORTAINER_API_KEY PORTAINER_ENDPOINT_ID GHCR_OWNER TTYD_CREDENTIAL; do
+for var in PORTAINER_URL PORTAINER_API_KEY PORTAINER_ENDPOINT_ID GHCR_OWNER TTYD_CREDENTIAL REPO_TOKEN; do
   require_var "$var"
 done
 for tool in curl jq; do
@@ -40,6 +40,7 @@ STACK_NAME="${STACK_NAME:-claude-raspi}"
 REPO_URL="${REPO_URL:-https://github.com/FabianHardt/claude-raspi}"
 REPO_REF="${REPO_REF:-refs/heads/deploy}"
 POLL_INTERVAL="${POLL_INTERVAL:-5m}"
+REPO_USER="${REPO_USER:-FabianHardt}"
 PORTAINER_URL="${PORTAINER_URL%/}"
 
 STACK_ENV_KEYS=(
@@ -76,15 +77,19 @@ if [ -z "$STACK_ID" ]; then
   echo "→ Stack '$STACK_NAME' anlegen aus $REPO_URL ($REPO_REF)"
   PAYLOAD=$(jq -n --arg name "$STACK_NAME" --arg url "$REPO_URL" --arg ref "$REPO_REF" \
     --arg poll "$POLL_INTERVAL" --argjson env "$ENV_JSON" \
+    --arg user "$REPO_USER" --arg token "$REPO_TOKEN" \
     '{name:$name, repositoryURL:$url, repositoryReferenceName:$ref,
-      composeFile:"docker-compose.yml", repositoryAuthentication:false, env:$env,
+      composeFile:"docker-compose.yml", repositoryAuthentication:true,
+      repositoryUsername:$user, repositoryPassword:$token, env:$env,
       autoUpdate:{interval:$poll}}')
   api POST "/stacks/create/standalone/repository?endpointId=$PORTAINER_ENDPOINT_ID" "$PAYLOAD" >/dev/null
 else
   CURRENT_ENV=$(api GET "/stacks/$STACK_ID" | jq -c '.Env // [] | map({name, value}) | sort_by(.name)')
   echo "→ Stack $STACK_ID: Git-Ref $REPO_REF, Polling alle $POLL_INTERVAL"
   PAYLOAD=$(jq -n --arg ref "$REPO_REF" --arg poll "$POLL_INTERVAL" --argjson env "$ENV_JSON" \
-    '{repositoryReferenceName:$ref, repositoryAuthentication:false, env:$env, prune:false,
+    --arg user "$REPO_USER" --arg token "$REPO_TOKEN" \
+    '{repositoryReferenceName:$ref, repositoryAuthentication:true,
+      repositoryUsername:$user, repositoryPassword:$token, env:$env, prune:false,
       autoUpdate:{interval:$poll}}')
   api POST "/stacks/$STACK_ID/git?endpointId=$PORTAINER_ENDPOINT_ID" "$PAYLOAD" >/dev/null
 
@@ -95,7 +100,9 @@ else
   else
     echo "→ Env geändert, Stack $STACK_ID redeployen"
     PAYLOAD=$(jq -n --arg ref "$REPO_REF" --argjson env "$ENV_JSON" \
-      '{repositoryReferenceName:$ref, env:$env, prune:false, pullImage:true}')
+      --arg user "$REPO_USER" --arg token "$REPO_TOKEN" \
+      '{repositoryReferenceName:$ref, repositoryAuthentication:true,
+        repositoryUsername:$user, repositoryPassword:$token, env:$env, prune:false, pullImage:true}')
     api PUT "/stacks/$STACK_ID/git/redeploy?endpointId=$PORTAINER_ENDPOINT_ID" "$PAYLOAD" >/dev/null
     echo "  Nach dem nächsten Poll prüfen: App Delivery → Workflows sollte 'Healthy' zeigen (README)."
   fi
