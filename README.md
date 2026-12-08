@@ -23,7 +23,7 @@ Volumes: `claude-home` (`/home/claude`: Login, History, Git-Config) und `workspa
 ## Einrichtung
 
 1. **Image:** Jeder Push auf `main` baut `ghcr.io/fabianhardt/claude-raspi:latest`. Das Package ist public, Portainer braucht also keine Registry-Credentials.
-2. **Konfiguration:** `cp deploy/.env.deploy.example deploy/.env.deploy` und die Werte ausfüllen: Portainer-Access-Token, `TTYD_CREDENTIAL`, `GH_TOKENS`. Die Datei ist gitignored.
+2. **Konfiguration:** `cp deploy/.env.deploy.example deploy/.env.deploy` und die Werte ausfüllen: Portainer-Access-Token, `REPO_TOKEN`, `TTYD_CREDENTIAL`, `GH_TOKENS`. Die Datei ist gitignored. Das Repo ist privat, deshalb braucht Portainer für das Polling `REPO_TOKEN`: einen fine-grained PAT nur für dieses Repo mit *Contents: Read-only*. Läuft er ab, rollt Portainer nichts mehr aus; dann neuen Token eintragen und `make deploy`.
 3. **Deploy:** `make deploy`. Das Skript `scripts/deploy.sh` legt den Stack in Portainer über die API als Git-Stack aus diesem Repo an. Gibt es den Stack schon, aktualisiert es Git-Ref, Polling und Env. Einen Redeploy löst es nur aus, wenn sich die Env geändert hat; neue Images kommen über das Polling.
 4. **Erst-Login:** `http://192.168.2.98:7681` öffnen und dich mit `TTYD_CREDENTIAL` anmelden. In der Claude-Session `/login` ausführen und die angezeigte URL im Browser öffnen. Danach beendest du die Session mit `/exit`. Die Schleife startet dann automatisch `claude remote-control`.
 5. **Verbinden:** In claude.ai/code oder in der Claude-App taucht die Session „Raspberry Pi“ auf.
